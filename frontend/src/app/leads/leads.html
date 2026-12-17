@@ -1,0 +1,58 @@
+<section class="page">
+  <header class="top">
+    <h1>List of Leads <span class="count">{{ total() }}</span></h1>
+  </header>
+
+  <div class="card">
+    <form class="filters" (ngSubmit)="search()">
+      <input [(ngModel)]="nameQuery" name="name" placeholder="Enter the Name" />
+      <input [(ngModel)]="companyQuery" name="company" placeholder="Enter the Company" />
+      <button type="submit" aria-label="Search">Search</button>
+    </form>
+
+    @if (error()) {
+      <p class="empty" role="alert">{{ error() }}</p>
+    } @else if (!loading() && leads().length === 0) {
+      <p class="empty">No leads to show</p>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Company</th>
+              <th>Email</th>
+              <th>Phone</th>
+              <th>Enquiry source</th>
+              <th>Lead status</th>
+              <th>Lead owner</th>
+              <th>Created date</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (lead of leads(); track lead.id) {
+              <tr class="lead-row" tabindex="0" (click)="open(lead.id)" (keydown.enter)="open(lead.id)">
+                <td class="name">{{ lead.name }}</td>
+                <td>{{ lead.company }}</td>
+                <td>{{ lead.email }}</td>
+                <td>{{ lead.phone }}</td>
+                <td>{{ lead.source }}</td>
+                <td><span [class]="'chip ' + statusClass(lead.status)">{{ lead.status }}</span></td>
+                <td>{{ lead.owner }}</td>
+                <td>{{ date(lead.createdDate) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <footer class="pager">
+      <button type="button" (click)="goTo(1)" [disabled]="currentPage() === 1">First</button>
+      <button type="button" (click)="goTo(currentPage() - 1)" [disabled]="currentPage() === 1">Prev</button>
+      <span>{{ currentPage() }} of {{ pageCount() }} pages ({{ limit }} items)</span>
+      <button type="button" (click)="goTo(currentPage() + 1)" [disabled]="currentPage() === pageCount()">Next</button>
+      <button type="button" (click)="goTo(pageCount())" [disabled]="currentPage() === pageCount()">Last</button>
+    </footer>
+  </div>
+</section>

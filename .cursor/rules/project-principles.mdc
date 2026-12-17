@@ -184,8 +184,7 @@ Suggested commit format:
 - Cursor-generated code must follow the existing project architecture.
 - AI agents must not invent API contracts or business requirements.
 - AI-generated code must include appropriate tests.
-- Every AI-assisted pull request must include the `ai-assisted` label.
-- Record the AI tool, model, related story/task ID and significant human modifications.
+- Every AI-assisted pull request must include the `ai-assisted` label and must record the tool, the model, the spec task, and what the human changed.
 - A named human reviewer must review and approve all AI-generated changes.
 - No AI-generated code may be automatically merged without human approval.
 

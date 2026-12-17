@@ -3,6 +3,7 @@ import { Injectable, signal } from '@angular/core';
 import { Observable, throwError } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
+import { LeadSession } from './lead-session';
 
 interface PlayClayLoginResponse {
   statusCode: number;
@@ -18,7 +19,10 @@ export class AuthService {
   private accessToken = '';
   private orgId = '';
 
-  constructor(private readonly http: HttpClient) {}
+  constructor(
+    private readonly http: HttpClient,
+    private readonly leads: LeadSession,
+  ) {}
 
   login(username: string, password: string): Observable<void> {
     const body = {
@@ -59,6 +63,7 @@ export class AuthService {
     this.accessToken = '';
     this.orgId = '';
     this.signedIn.set(false);
+    this.leads.clear();
   }
 
   token(): string {

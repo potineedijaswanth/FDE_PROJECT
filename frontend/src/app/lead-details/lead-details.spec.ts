@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { AuthService } from '../core/auth.service';
+import { LeadSession } from '../core/lead-session';
 import { LeadDetailsPage } from './lead-details';
 
 describe('LeadDetailsPage', () => {
@@ -39,7 +40,7 @@ describe('LeadDetailsPage', () => {
 
   afterEach(() => http.verify());
 
-  it('shows the activity description and places Lead Analyser beside the owner', () => {
+  it('shows the activity description and opens Analyse lead for this lead', () => {
     fixture.detectChanges();
     flushLead({
       statusCode: 1000,
@@ -54,8 +55,12 @@ describe('LeadDetailsPage', () => {
     fixture.detectChanges();
 
     const side = fixture.nativeElement.querySelector('.side') as HTMLElement;
-    expect(side.children[0].textContent).toContain('Lead Analyser');
+    const analyse = side.children[0] as HTMLAnchorElement;
+    expect(analyse.textContent).toContain('Analyse lead');
+    expect(analyse.getAttribute('href')).toBe('/leads/lead-1/analysis');
     expect(side.children[1].classList.contains('owner')).toBeTrue();
+    expect(TestBed.inject(LeadSession).read('lead-1')?.name).toBe('Sam Draft');
+    expect(TestBed.inject(LeadSession).read('lead-1')?.company).toBe('Northwind');
     expect(fixture.nativeElement.textContent).toContain('Sam Draft');
     expect(fixture.nativeElement.querySelector('.description').textContent).toContain('Connect next week');
     expect(fixture.nativeElement.textContent).not.toContain('Log activity');

@@ -1,0 +1,80 @@
+.sign-in {
+  width: min(440px, calc(100% - 32px));
+  margin: 12vh auto 0;
+  color: #1d2a3a;
+}
+
+h1 {
+  margin: 0;
+  font-size: 40px;
+  color: #16324f;
+}
+
+.subtitle {
+  margin: 8px 0 28px;
+  color: #9aa3ad;
+  font-size: 18px;
+}
+
+.banner {
+  margin: 0 0 16px;
+  color: #8a2b2b;
+}
+
+.field {
+  display: block;
+  position: relative;
+  margin-bottom: 18px;
+}
+
+input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #e4e7eb;
+  border-radius: 8px;
+  padding: 16px 18px;
+  font-size: 16px;
+}
+
+.password {
+  margin-bottom: 22px;
+}
+
+.password input {
+  padding-right: 72px;
+}
+
+.eye {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 0;
+  background: transparent;
+  color: #243140;
+  cursor: pointer;
+}
+
+.submit {
+  width: 100%;
+  border: 0;
+  border-radius: 8px;
+  background: #8e8e8e;
+  color: #fff;
+  font-size: 18px;
+  padding: 14px;
+  cursor: pointer;
+}
+
+.submit:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}

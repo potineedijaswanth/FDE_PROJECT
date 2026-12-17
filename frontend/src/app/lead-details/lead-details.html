@@ -1,0 +1,119 @@
+<section class="page">
+  <p class="crumb">
+    <a routerLink="/leads">Leads</a>
+    @if (lead(); as item) {
+      <span aria-hidden="true">›</span>
+      <span>{{ item.name }}</span>
+    }
+  </p>
+
+  @if (loading()) {
+    <p class="status-line">Loading lead</p>
+  } @else if (unavailable()) {
+    <p class="unavailable" role="alert">The lead is not available</p>
+  } @else if (lead(); as item) {
+    <header class="identity">
+      <div class="who">
+        <span class="avatar">{{ initials() }}</span>
+        <div>
+          <h1>{{ item.name }}</h1>
+          <p class="status-line">
+            <span [class]="'chip ' + statusClass(item.status)">{{ item.status }}</span>
+          </p>
+          <p class="company">{{ item.company }}</p>
+        </div>
+      </div>
+      <div class="side">
+        <a class="analyse" [routerLink]="['/leads', item.id, 'analysis']">Lead Analyser</a>
+        <div class="owner">
+          @if (ownerInitials()) {
+            <span class="owner-mark">{{ ownerInitials() }}</span>
+          }
+          <div>
+            <span class="label">Owner</span>
+            <strong>{{ item.owner }}</strong>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="metrics">
+      <article>
+        <h2>Status</h2>
+        <p class="value">{{ item.status }}</p>
+        <p class="hint">{{ item.source || 'No source set' }}</p>
+      </article>
+      <article>
+        <h2>Days as lead</h2>
+        <p class="value">{{ days() || '—' }}</p>
+        @if (created()) {
+          <p class="hint">since {{ created() }}</p>
+        }
+      </article>
+      <article>
+        <h2>Expected revenue</h2>
+        <p class="value">—</p>
+        <p class="hint">Not set</p>
+      </article>
+      <article>
+        <h2>Open activities</h2>
+        <p class="value" [class.warn]="item.activitiesLoaded && item.activities.length > 0">{{ openCount() }}</p>
+        @if (item.activitiesError) {
+          <p class="hint">{{ item.activitiesError }}</p>
+        }
+      </article>
+      <article>
+        <h2>Last activity</h2>
+        <p class="value">{{ lastWhen() }}</p>
+        @if (lastTitle()) {
+          <p class="hint">{{ lastTitle() }}</p>
+        }
+      </article>
+    </div>
+
+    <div class="split">
+      <aside>
+        <h2>About</h2>
+        <p><span>Company</span> <strong>{{ item.company }}</strong></p>
+        <p><span>Created</span> <strong>{{ created() }}</strong></p>
+        @if (showEmpty() || item.email) {
+          <p><span>Email</span> <strong>{{ item.email }}</strong></p>
+        }
+        @if (showEmpty() || item.phone) {
+          <p><span>Phone</span> <strong>{{ item.phone }}</strong></p>
+        }
+        <button type="button" (click)="showEmpty.set(!showEmpty())">
+          {{ showEmpty() ? 'Hide empty fields' : 'Show empty fields' }}
+        </button>
+      </aside>
+      <section class="timeline">
+        <div class="timeline-head">
+          <h2>Timeline</h2>
+          @if (item.activitiesLoaded) {
+            <span class="count">{{ item.activities.length }}</span>
+          }
+        </div>
+        @if (item.activitiesError) {
+          <p role="alert">{{ item.activitiesError }}</p>
+        } @else if (item.activities.length === 0) {
+          <p>No activity</p>
+        } @else {
+          <ul>
+            @for (activity of item.activities; track $index) {
+              <li>
+                <span class="mark" aria-hidden="true"></span>
+                <div>
+                  <strong>{{ activity.title }}</strong>
+                  @if (activity.description) {
+                    <p class="description">{{ activity.description }}</p>
+                  }
+                </div>
+                <time>{{ activityWhen(activity) }}</time>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+  }
+</section>

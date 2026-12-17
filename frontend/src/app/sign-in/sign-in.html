@@ -1,0 +1,30 @@
+<section class="sign-in">
+  <h1>Hello again!</h1>
+  <p class="subtitle">Enter your username and password to log in.</p>
+
+  @if (message()) {
+    <p class="banner" role="alert">{{ message() }}</p>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <label class="field">
+      <span class="sr">Email</span>
+      <input type="email" formControlName="username" placeholder="Email" autocomplete="username" />
+    </label>
+
+    <label class="field password">
+      <span class="sr">Password</span>
+      <input
+        [type]="showPassword() ? 'text' : 'password'"
+        formControlName="password"
+        placeholder="Password"
+        autocomplete="current-password"
+      />
+      <button type="button" class="eye" (click)="togglePassword()" [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'">
+        {{ showPassword() ? 'Hide' : 'Show' }}
+      </button>
+    </label>
+
+    <button class="submit" type="submit" [disabled]="pending()">Sign In</button>
+  </form>
+</section>

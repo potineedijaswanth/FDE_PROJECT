@@ -1,0 +1,217 @@
+<section class="page">
+  @if (loading()) {
+    <p>Loading analysis</p>
+  } @else if (unavailable() || !view()) {
+    <p class="unavailable" role="alert">The lead is not available</p>
+  } @else if (view(); as page) {
+    <p class="crumb">
+      <a routerLink="/leads">Leads</a>
+      <span aria-hidden="true">/</span>
+      <a [routerLink]="['/leads', page.id]">{{ page.company || page.name }}</a>
+      <span aria-hidden="true">/</span>
+      <span>Analysis</span>
+    </p>
+
+    <header class="head">
+      <h1>Lead analysis · {{ page.name }}@if (page.company) {, {{ page.company }}}</h1>
+      <div class="meta">
+        <span class="pill">Rules version {{ page.rulesVersion }}</span>
+        <span class="pill">Computed {{ page.computedLabel }}</span>
+        <a class="pill" [routerLink]="['/leads', page.id]">Back to lead details</a>
+      </div>
+    </header>
+
+    <div class="layout">
+      <article class="wide" data-section="snapshot">
+        <h2>Snapshot</h2>
+        @if (page.snapshot.status === 'no_data') {
+          <p>{{ page.snapshot.message }}</p>
+        } @else if (page.snapshot.payload; as snapshot) {
+          <div class="snapshot-body">
+            <dl>
+              @for (field of snapshot.fields; track field.label) {
+                <div>
+                  <dt>{{ field.label }}</dt>
+                  <dd [class.missing]="field.missing">{{ field.missing ? 'Missing' : field.value }}</dd>
+                </div>
+              }
+            </dl>
+            <aside class="complete">
+              <div class="complete-top">
+                <span>Data completeness</span>
+                <strong>{{ snapshot.percent }}%</strong>
+              </div>
+              <div class="bar" role="meter" [attr.aria-valuenow]="snapshot.percent" aria-valuemin="0" aria-valuemax="100">
+                <span [style.width.%]="snapshot.percent"></span>
+              </div>
+              <p>{{ snapshot.missingNames.length ? 'Missing: ' + snapshot.missingNames.join(', ') : 'All tracked fields are filled' }}</p>
+              <p class="quiet">{{ snapshot.filled }} of {{ snapshot.total }} completeness fields filled</p>
+            </aside>
+          </div>
+        }
+      </article>
+
+      <article data-section="fit">
+        <div class="section-head">
+          <h2>Fit</h2>
+          <span class="aside-note">Rules-based · no AI · rules {{ page.rulesVersion }}</span>
+        </div>
+        @if (page.fit.status === 'no_data') {
+          <p>{{ page.fit.message }}</p>
+        } @else if (page.fit.payload; as fit) {
+          <p class="sub">{{ fit.summary }}</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ICP criterion</th>
+                  <th>Lead value</th>
+                  <th>Weight</th>
+                  <th>Points</th>
+                  <th>Result</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of fit.rows; track row.criterion) {
+                  <tr>
+                    <td>{{ row.criterion }}</td>
+                    <td [class.missing]="row.missing">{{ row.leadValue }}</td>
+                    <td>{{ row.weight }}</td>
+                    <td>{{ row.points }}</td>
+                    <td>
+                      @if (row.result === 'Match') {
+                        <span class="met">✓ Match</span>
+                      } @else if (row.result === 'Partial match') {
+                        <span class="partial">Partial match</span>
+                      } @else if (row.result === 'Not available') {
+                        <span class="tag">Not available</span>
+                      } @else {
+                        {{ row.result }}
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <p class="quiet">An empty field is Not available and is left out of the score. A value that is not listed counts as No match.</p>
+        }
+      </article>
+
+      <article data-section="activity">
+        <div class="section-head">
+          <h2>Activity</h2>
+          <span class="aside-note">Rules {{ page.rulesVersion }}</span>
+        </div>
+        @if (page.activity.status === 'no_data') {
+          <p>{{ page.activity.message }}</p>
+        } @else if (page.activity.payload; as activity) {
+          @if (activity.empty) {
+            <p>No activity yet</p>
+          } @else {
+            <div class="stats">
+              <div>
+                <strong>{{ activity.last30 }}</strong>
+                <span>Last 30 days</span>
+              </div>
+              <div>
+                <strong>{{ activity.sinceLabel }}</strong>
+                <span>Since last touch</span>
+              </div>
+              <div>
+                <strong [class.warm]="activity.engagement === 'Warm'" [class.cool]="activity.engagement === 'Cool'">
+                  {{ activity.engagement || '—' }}
+                </strong>
+                <span>Engagement</span>
+              </div>
+            </div>
+            <ul class="timeline">
+              @for (item of activity.items; track $index) {
+                <li [class.recent]="item.recent">
+                  <span class="dot" aria-hidden="true"></span>
+                  <div>
+                    <strong>{{ item.title }}</strong>
+                    @if (item.when) {
+                      <time>{{ item.when }}</time>
+                    }
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+        }
+      </article>
+
+      <article data-section="ai-summary">
+        <div class="section-head">
+          <h2>AI summary <span class="badge">AI-generated</span></h2>
+          <span class="aside-note">{{ summaryLimit }}-word rule</span>
+        </div>
+        @if (page.summary.status === 'loading') {
+          <p class="loader" role="status">
+            <span class="spinner" aria-hidden="true"></span>
+            Generating AI summary
+          </p>
+        } @else if (page.summary.status === 'no_data') {
+          <p>{{ page.summary.message }}</p>
+        } @else if (page.summary.payload; as summary) {
+          <p class="lead-summary">{{ summary.text }}</p>
+          <p class="quiet">
+            <span class="source">{{ summary.source }}</span>
+            {{ summary.words }} / {{ summaryLimit }} words
+          </p>
+        }
+      </article>
+
+      <article data-section="risks">
+        <h2>Risks and gaps</h2>
+        @if (page.risks.status === 'loading') {
+          <p class="loader" role="status">
+            <span class="spinner" aria-hidden="true"></span>
+            Generating Risks and gaps
+          </p>
+        } @else if (page.risks.status === 'no_data') {
+          <p>{{ page.risks.message }}</p>
+        } @else if (page.risks.payload; as risks) {
+          <ul class="risks">
+            @for (risk of risks; track risk.title) {
+              <li [class]="risk.tone">
+                <span class="icon" aria-hidden="true">{{ risk.tone === 'warn' ? '⚠' : 'ℹ' }}</span>
+                <div>
+                  <strong>{{ risk.title }}</strong>
+                  <p>{{ risk.detail }}</p>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </article>
+
+      <article class="wide nba" data-section="next-best-action">
+        <h2>Next best action</h2>
+        @if (page.next.status === 'loading') {
+          <p class="loader" role="status">
+            <span class="spinner" aria-hidden="true"></span>
+            Generating Next best action
+          </p>
+        } @else if (page.next.status === 'no_data') {
+          <p>{{ page.next.message }}</p>
+        } @else if (page.next.payload; as next) {
+          <div class="nba-body">
+            <div>
+              <h3>{{ next.action }}</h3>
+              <p>{{ next.reason }}</p>
+              @if (decision()) {
+                <p class="recorded">{{ decision() === 'accepted' ? 'Accepted' : 'Dismissed' }}</p>
+              }
+            </div>
+            <div class="actions">
+              <button type="button" (click)="choose('dismissed')">Dismiss</button>
+              <button type="button" style="background-color: blue;" class="accept" (click)="choose('accepted')">Accept</button>
+            </div>
+          </div>
+        }
+      </article>
+    </div>
+  }
+</section>

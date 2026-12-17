@@ -99,6 +99,56 @@ describe('LeadService', () => {
     expect(description).toBe('Connect next week');
   });
 
+  it('copies profile fields that are present and leaves the rest blank', () => {
+    let jobTitle = 'x';
+    let industry = 'x';
+    leads.details('lead-1').subscribe((lead) => {
+      jobTitle = lead.jobTitle;
+      industry = lead.industry;
+    });
+
+    http.expectOne((call) => call.url === '/playclay-activity').flush({ statusCode: 1000, records: [] });
+    http.expectOne((call) => call.url === '/playclay-leads').flush({
+      statusCode: 1000,
+      records: [{ ...leadRecord('lead-1', 'Sam Draft', 'Northwind'), job_title: 'Head of Operations' }],
+    });
+
+    expect(jobTitle).toBe('Head of Operations');
+    expect(industry).toBe('');
+  });
+
+  it('keeps enquiry source, lead source, and rating separate', () => {
+    let enquirySource = '';
+    let leadSource = '';
+    let rating = '';
+    let listedSource = '';
+    leads.details('lead-1').subscribe((lead) => {
+      enquirySource = lead.enquirySource;
+      leadSource = lead.leadSource;
+      rating = lead.rating;
+      listedSource = lead.source;
+    });
+
+    http.expectOne((call) => call.url === '/playclay-activity').flush({ statusCode: 1000, records: [] });
+    http.expectOne((call) => call.url === '/playclay-leads').flush({
+      statusCode: 1000,
+      records: [
+        {
+          ...leadRecord('lead-1', 'Sam Draft', 'Northwind'),
+          enquiry_source: 'Web form',
+          lead_source: 'Webinar',
+          rating: 'Hot',
+          title: 'Sales Manager',
+        },
+      ],
+    });
+
+    expect(enquirySource).toBe('Web form');
+    expect(leadSource).toBe('Webinar');
+    expect(rating).toBe('Hot');
+    expect(listedSource).toBe('Web form');
+  });
+
   it('keeps the lead when the activity call fails', () => {
     let message = '';
     let name = '';

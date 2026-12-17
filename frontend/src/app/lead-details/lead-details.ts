@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { of } from 'rxjs';
 import { catchError, switchMap } from 'rxjs/operators';
+import { LeadSession } from '../core/lead-session';
 import { daysAsLead, formatDate, initials, LeadService } from '../core/lead.service';
 import { ActivityItem, LeadDetails } from '../core/models';
 
@@ -21,6 +22,7 @@ export class LeadDetailsPage implements OnInit {
   constructor(
     private readonly route: ActivatedRoute,
     private readonly leadService: LeadService,
+    private readonly session: LeadSession,
     private readonly destroyRef: DestroyRef,
   ) {}
 
@@ -46,6 +48,9 @@ export class LeadDetailsPage implements OnInit {
       .subscribe((lead) => {
         this.loading.set(false);
         this.lead.set(lead);
+        if (lead) {
+          this.session.save(lead);
+        }
       });
   }
 

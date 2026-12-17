@@ -23,6 +23,27 @@ interface PlayClayLead {
   owner?: { owner_name?: string }[];
   ownerName?: string;
   created_date?: string;
+  job_title?: string;
+  title?: string;
+  designation?: string;
+  industry?: string;
+  rating?: string;
+  lead_rating?: string;
+  employee_count?: string | number;
+  employees?: string | number;
+  no_of_employees?: string | number;
+  region?: string;
+  country?: string;
+}
+
+interface LeadProfile {
+  jobTitle: string;
+  industry: string;
+  employeeCount: string;
+  region: string;
+  enquirySource: string;
+  leadSource: string;
+  rating: string;
 }
 
 interface PlayClayActivity {
@@ -116,7 +137,7 @@ export class LeadService {
           if (response.statusCode !== 1000 || !record || record._id !== id) {
             throw { status: 404 };
           }
-          return toLead(record);
+          return { list: toLead(record), profile: profileFrom(record) };
         }),
       );
 
@@ -133,7 +154,7 @@ export class LeadService {
       );
 
     return forkJoin({ lead: leadRequest, activity: activityRequest }).pipe(
-      map(({ lead, activity }) => toDetails(lead, activity.records, activity.error)),
+      map(({ lead, activity }) => toDetails(lead.list, lead.profile, activity.records, activity.error)),
     );
   }
 
@@ -171,13 +192,41 @@ function toLead(record: PlayClayLead): LeadListItem {
   };
 }
 
-function toDetails(lead: LeadListItem, records: PlayClayActivity[], error: string): LeadDetails {
+function profileFrom(record: PlayClayLead): LeadProfile {
+  return {
+    jobTitle: firstText(record.title, record.job_title, record.designation),
+    industry: firstText(record.industry),
+    employeeCount: firstText(record.employee_count, record.employees, record.no_of_employees),
+    region: firstText(record.region, record.country),
+    enquirySource: firstText(record.enquiry_source),
+    leadSource: firstText(record.lead_source),
+    rating: firstText(record.rating, record.lead_rating),
+  };
+}
+
+function toDetails(
+  lead: LeadListItem,
+  profile: LeadProfile,
+  records: PlayClayActivity[],
+  error: string,
+): LeadDetails {
   return {
     ...lead,
+    ...profile,
     activities: error ? [] : records.map(toActivity),
     activitiesLoaded: !error,
     activitiesError: error,
   };
+}
+
+function firstText(...values: unknown[]): string {
+  for (const value of values) {
+    const rendered = text(value).trim();
+    if (rendered) {
+      return rendered;
+    }
+  }
+  return '';
 }
 
 function toActivity(record: PlayClayActivity): ActivityItem {

@@ -33,6 +33,13 @@ export interface LeadDetails {
   status: string;
   owner: string;
   createdDate: string;
+  jobTitle: string;
+  industry: string;
+  employeeCount: string;
+  region: string;
+  enquirySource: string;
+  leadSource: string;
+  rating: string;
   activities: ActivityItem[];
   activitiesLoaded: boolean;
   activitiesError: string;

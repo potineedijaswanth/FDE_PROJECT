@@ -24,7 +24,7 @@
         </div>
       </div>
       <div class="side">
-        <a class="analyse" [routerLink]="['/leads', item.id, 'analysis']">Lead Analyser</a>
+        <a class="analyse" [routerLink]="['/leads', item.id, 'analysis']" [state]="{ lead: item }">Analyse lead</a>
         <div class="owner">
           @if (ownerInitials()) {
             <span class="owner-mark">{{ ownerInitials() }}</span>

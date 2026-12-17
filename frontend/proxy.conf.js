@@ -32,6 +32,11 @@ function route(target, pathRewrite) {
 }
 
 module.exports = {
+  '/api/analysis': {
+    target: 'http://127.0.0.1:4310',
+    secure: false,
+    changeOrigin: true,
+  },
   '/playclay-auth': route('https://api.devfocal.net', {
     '^/playclay-auth': '/dev/baton/auth/playclay/login/v1',
   }),

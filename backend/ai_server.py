@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import ssl
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -15,6 +16,9 @@ HOST = "127.0.0.1"
 PORT = 4310
 OPENAI_URL = "https://api.openai.com/v1/chat/completions"
 DEFAULT_MODEL = "gpt-5.1"
+SYSTEM_CA_FILE = Path("/etc/ssl/cert.pem")
+# Pages that may call this server from the browser. AI_ALLOWED_ORIGINS in .env replaces the list.
+DEFAULT_ORIGINS = "https://potineedijaswanth.github.io,http://localhost:4200"
 EMAIL_RE = re.compile(r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}", re.I)
 PHONE_RE = re.compile(r"\+?\d[\d\s().-]{7,}\d")
 FORBIDDEN_KEYS = {"name", "email", "phone", "company", "owner", "firstname", "lastname"}
@@ -49,6 +53,14 @@ def load_env(path: Path) -> dict[str, str]:
     return values
 
 
+def tls_context() -> ssl.SSLContext:
+    """Verify TLS. python.org builds on macOS ship without CA certificates, so use the system file."""
+    context = ssl.create_default_context()
+    if ssl.get_default_verify_paths().cafile is None and SYSTEM_CA_FILE.exists():
+        context.load_verify_locations(cafile=str(SYSTEM_CA_FILE))
+    return context
+
+
 def scrub(value: str) -> str:
     text = EMAIL_RE.sub("", value or "")
     text = PHONE_RE.sub("", text)
@@ -76,6 +88,36 @@ def clean_value(value):
 
 class Handler(BaseHTTPRequestHandler):
     env = load_env(ENV_PATH)
+    tls = tls_context()
+    origins = {
+        origin.strip().rstrip("/")
+        for origin in (env.get("AI_ALLOWED_ORIGINS") or DEFAULT_ORIGINS).split(",")
+        if origin.strip()
+    }
+
+    def do_OPTIONS(self) -> None:
+        if self.path != "/api/analysis/ai" or not self._allowed_origin():
+            self._send(403, {"error": "Origin not allowed"})
+            return
+        self.send_response(204)
+        self._cors_headers()
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def _allowed_origin(self) -> str:
+        origin = self.headers.get("Origin", "")
+        return origin if origin in self.origins else ""
+
+    def _cors_headers(self) -> None:
+        origin = self._allowed_origin()
+        if not origin:
+            return
+        self.send_header("Access-Control-Allow-Origin", origin)
+        self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        # Chrome asks before an https page may reach a server on this computer.
+        self.send_header("Access-Control-Allow-Private-Network", "true")
+        self.send_header("Vary", "Origin")
 
     def do_GET(self) -> None:
         if self.path != "/health":
@@ -121,7 +163,7 @@ class Handler(BaseHTTPRequestHandler):
             method="POST",
         )
         try:
-            with urlopen(request, timeout=45) as response:
+            with urlopen(request, timeout=45, context=self.tls) as response:
                 raw = json.loads(response.read().decode("utf-8"))
         except (HTTPError, URLError, TimeoutError, json.JSONDecodeError):
             self._send(502, {"error": "AI summary could not be generated."})
@@ -148,6 +190,7 @@ class Handler(BaseHTTPRequestHandler):
         encoded = json.dumps(payload).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
+        self._cors_headers()
         self.send_header("Content-Length", str(len(encoded)))
         self.end_headers()
         self.wfile.write(encoded)

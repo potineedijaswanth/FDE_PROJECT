@@ -750,13 +750,15 @@ Snapshot, Fit, and Activity behaviour is specified in IMPL-06 and IMPL-07. The O
 Zoho: <FD1-T#> · Story: <LA-##> · Requirements: <R-IDs>
 What: <summary of the change>
 Tests: <number added / updated, all passing>
-Label: ai-assisted
-Tool: Cursor
+AI-assisted: yes | no
+Tool: <Cursor, Claude Code, ...>
 Model: <model that drafted the change>
 Spec task: tasks.md#<IMPL-ID>
 Human changes: <what the developer changed or fixed>
 Reviewer: <name>
 ```
+
+The `PR AI disclosure` check (`.github/workflows/ai-disclosure.yml`) runs on every PR. When the PR says `AI-assisted: yes`, has the `ai-assisted` label, or has a commit with an AI `Co-Authored-By` trailer, it adds the label and fails until Tool, Model, Spec task (`tasks.md#IMPL-<number>`), and Human changes are filled in. A PR must say `AI-assisted: yes` or `AI-assisted: no`.
 
 ## 5. Progress log
 
@@ -778,3 +780,4 @@ Reviewer: <name>
 | 1.3 | 2026-12-17 | FDE Capstone Engineering Team | IMPL-04 now specifies the read-only Lead Details screen and the QA lead and activity contracts |
 | 1.4 | 2026-12-17 | FDE Capstone Engineering Team | IMPL-05 through IMPL-13 now record the analysis page context: layout, ICP rules, completeness, PII brief, 120-word summary, risks, and next action |
 | 1.5 | 2026-12-17 | FDE Capstone Engineering Team | An AI-assisted PR must be labelled `ai-assisted` and record the tool, the model, the spec task, and what the human changed |
+| 1.6 | 2026-12-18 | FDE Capstone Engineering Team | The `PR AI disclosure` check applies the `ai-assisted` label and blocks a PR whose tool, model, spec task, or human changes are missing |

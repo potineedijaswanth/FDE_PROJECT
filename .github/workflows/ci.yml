@@ -68,6 +68,8 @@ jobs:
   publish:
     name: Publish to GitHub Pages
     needs: [unit-tests, build]
+    # Only main is the live site. Other branches still run tests and the build.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       pages: write

@@ -1,0 +1,31 @@
+name: PR AI disclosure
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize, labeled, unlabeled]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: ai-disclosure-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  ai-disclosure:
+    name: AI disclosure
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - name: Test the disclosure check
+        run: node --test .github/scripts/ai-disclosure.test.js
+      - name: Check label, tool, model, spec task and human changes
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { run } = require(`${process.env.GITHUB_WORKSPACE}/.github/scripts/ai-disclosure.js`);
+            await run({ github, context, core });

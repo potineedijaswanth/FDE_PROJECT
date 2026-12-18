@@ -1,3 +1,4 @@
+import { presentValue } from '../core/field-value';
 import { ActivityItem, LeadDetails } from '../core/models';
 import {
   ACTIVE_WINDOW_DAYS,
@@ -44,6 +45,11 @@ export interface FitRow {
 export interface FitPayload {
   summary: string;
   rows: FitRow[];
+  /** Sum of the weights of criteria with data: the score's denominator. */
+  assessedWeight: string;
+  earnedPoints: string;
+  /** Score as a percentage, or '—' when fewer than three criteria have data. */
+  score: string;
 }
 
 export interface ActivityEntry {
@@ -128,7 +134,7 @@ export function buildAnalysis(lead: LeadDetails, now = new Date()): AnalysisView
 
 function buildSnapshot(lead: LeadDetails): SnapshotPayload {
   const fields = COMPLETENESS.map((item) => {
-    const value = String(lead[item.key] ?? '').trim();
+    const value = presentValue(lead[item.key]);
     return { label: item.label, value, missing: value.length === 0 };
   });
   const missingNames = fields.filter((field) => field.missing).map((field) => field.label);
@@ -143,21 +149,32 @@ function buildSnapshot(lead: LeadDetails): SnapshotPayload {
 }
 
 function buildFit(lead: LeadDetails): SectionState<FitPayload> {
-  const rows = ICP_CRITERIA.map((criterion) => assessCriterion(criterion, valueFor(lead, criterion.criterion)));
+  const rows = ICP_CRITERIA.map((criterion) =>
+    assessCriterion(criterion, presentValue(valueFor(lead, criterion.criterion))),
+  );
   const assessed = rows.filter((row) => row.result !== 'Not available');
   const unavailable = rows.filter((row) => row.result === 'Not available');
+  // A Not available criterion carries no weight, so the score is earned points / assessed weight.
+  const earned = assessed.reduce((total, row) => total + Number(row.points), 0);
+  const weight = assessed.reduce((total, row) => total + Number(row.weight.replace('%', '')), 0);
   let summary = `Not enough data to assess fit · ICP rules ${RULES_VERSION}`;
-  if (assessed.length >= 3) {
-    const earned = assessed.reduce((total, row) => total + Number(row.points), 0);
-    const weight = assessed.reduce((total, row) => total + Number(row.weight.replace('%', '')), 0);
-    const percent = weight === 0 ? 0 : Math.round((earned / weight) * 1000) / 10;
+  let score = '—';
+  if (assessed.length >= 3 && weight > 0) {
+    const percent = Math.round((earned / weight) * 1000) / 10;
     const label = percent >= 70 ? 'Strong fit' : percent >= 40 ? 'Medium fit' : 'Weak fit';
-    summary = `${label} (${formatPercent(percent)}) · ICP rules ${RULES_VERSION}`;
+    score = formatPercent(percent);
+    summary = `${label} (${score}) · ICP rules ${RULES_VERSION}`;
   }
   if (unavailable.length > 0) {
     summary += ` · ${unavailable.map((row) => `${row.criterion}: Not available`).join(' · ')}`;
   }
-  return ok({ summary, rows });
+  return ok({
+    summary,
+    rows,
+    assessedWeight: `${formatPoints(weight)}%`,
+    earnedPoints: formatPoints(earned),
+    score,
+  });
 }
 
 function valueFor(lead: LeadDetails, criterion: string): string {
@@ -165,9 +182,11 @@ function valueFor(lead: LeadDetails, criterion: string): string {
     case 'Industry':
       return lead.industry;
     case 'Buyer role':
+      // The lead's title (see profileFrom in lead.service.ts).
       return lead.jobTitle;
     case 'Lead source':
-      return lead.leadSource;
+      // Enquiry source, then lead source when the enquiry source is empty.
+      return presentValue(lead.enquirySource) || presentValue(lead.leadSource);
     case 'Engagement status':
       return lead.status;
     case 'Lead rating':
@@ -181,7 +200,8 @@ function assessCriterion(criterion: IcpCriterion, value: string): FitRow {
   const leadValue = value.trim();
   const weight = `${criterion.weight}%`;
   if (!leadValue) {
-    return { criterion: criterion.criterion, leadValue: '—', missing: true, weight, points: '—', result: 'Not available' };
+    // Left out of the score, so it has no weight here.
+    return { criterion: criterion.criterion, leadValue: '—', missing: true, weight: '—', points: '—', result: 'Not available' };
   }
   const factor = listed(leadValue, criterion.match) ? 1 : listed(leadValue, criterion.partial) ? 0.5 : 0;
   const result: FitResult = factor === 1 ? 'Match' : factor === 0.5 ? 'Partial match' : 'No match';
@@ -254,7 +274,7 @@ function buildSummary(lead: LeadDetails): SectionState<SummaryPayload> {
   const status = lead.status.trim();
   const industry = lead.industry.trim();
   const role = lead.jobTitle.trim();
-  const channel = lead.leadSource.trim() || lead.enquirySource.trim();
+  const channel = lead.enquirySource.trim() || lead.leadSource.trim();
   const newest = newestFirst(lead.activities).find((item) => item.title.trim());
   let text = '';
   if (industry && role) {

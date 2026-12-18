@@ -4,6 +4,7 @@ import { forkJoin, Observable, of, throwError } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import { AuthService } from './auth.service';
+import { presentValue } from './field-value';
 import { ActivityItem, LeadDetails, LeadListItem, LeadPage } from './models';
 
 const PAGE_SIZE = 30;
@@ -25,6 +26,7 @@ interface PlayClayLead {
   created_date?: string;
   job_title?: string;
   title?: string;
+  cf_title?: string;
   designation?: string;
   industry?: string;
   rating?: string;
@@ -177,24 +179,25 @@ export class LeadService {
 
 function toLead(record: PlayClayLead): LeadListItem {
   const name =
-    record.lead_name?.trim() ||
-    [record.first_name, record.last_name].filter(Boolean).join(' ').trim();
+    firstText(record.lead_name) ||
+    [firstText(record.first_name), firstText(record.last_name)].filter(Boolean).join(' ');
   return {
     id: record._id ?? '',
     name,
-    company: record.company ?? '',
-    email: record.email ?? '',
-    phone: text(record.phone || record.mobile_phone),
-    source: record.enquiry_source || record.lead_source || '',
-    status: record.lead_status ?? '',
-    owner: record.owner?.[0]?.owner_name ?? '',
+    company: firstText(record.company),
+    email: firstText(record.email),
+    phone: firstText(record.phone, record.mobile_phone),
+    source: firstText(record.enquiry_source, record.lead_source),
+    status: firstText(record.lead_status),
+    owner: firstText(record.owner?.[0]?.owner_name),
     createdDate: record.created_date ?? '',
   };
 }
 
 function profileFrom(record: PlayClayLead): LeadProfile {
   return {
-    jobTitle: firstText(record.title, record.job_title, record.designation),
+    // Buyer role is the lead's title: title, then the cf_title custom field, then older names.
+    jobTitle: firstText(record.title, record.cf_title, record.job_title, record.designation),
     industry: firstText(record.industry),
     employeeCount: firstText(record.employee_count, record.employees, record.no_of_employees),
     region: firstText(record.region, record.country),
@@ -247,11 +250,9 @@ function readDescription(record: PlayClayActivity): string {
   return '';
 }
 
+/** PlayClay sends "null", "N/A", "-" and similar for empty fields: treat those as blank. */
 function text(value: unknown): string {
-  if (value === null || value === undefined) {
-    return '';
-  }
-  return String(value);
+  return presentValue(value);
 }
 
 export function daysAsLead(createdDate: string): string {

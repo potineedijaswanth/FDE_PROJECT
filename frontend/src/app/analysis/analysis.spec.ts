@@ -10,6 +10,7 @@ import { LeadSession } from '../core/lead-session';
 import { LeadDetails } from '../core/models';
 import { aiBrief, applyAi } from './ai-brief';
 import { buildAnalysis } from './analysis-view';
+import { presentValue } from '../core/field-value';
 import { SUMMARY_MAX_WORDS } from './rules-v1';
 import { LeadAnalysisPage } from './analysis';
 
@@ -155,13 +156,53 @@ describe('buildAnalysis', () => {
     expect(results.get('Lead source')).toBe('Partial match');
     expect(results.get('Engagement status')).toBe('Match');
     expect(results.get('Lead rating')).toBe('Not available');
+    const weights = new Map(view.fit.payload?.rows.map((row) => [row.criterion, row.weight]));
     expect(points.get('Buyer role')).toBe('12.5');
     expect(points.get('Lead rating')).toBe('—');
+    expect(weights.get('Industry')).toBe('25%');
+    expect(weights.get('Lead rating')).toBe('—');
+    expect(view.fit.payload?.assessedWeight).toBe('85%');
+    expect(view.fit.payload?.earnedPoints).toBe('62.5');
+    expect(view.fit.payload?.score).toBe('73.5%');
     expect(view.fit.payload?.summary).toBe('Strong fit (73.5%) · ICP rules v1.0.0 · Lead rating: Not available');
     expect(view.snapshot.payload?.percent).toBe(80);
     expect(view.snapshot.payload?.total).toBe(5);
     expect(view.snapshot.payload?.missingNames).toEqual(['Rating']);
     expect(view.activity.payload?.engagement).toBe('Warm');
+  });
+
+  it('treats placeholder and non-text values as missing in completeness and fit', () => {
+    const view = buildAnalysis(
+      sampleLead({
+        email: 'null',
+        enquirySource: ' N/A ',
+        company: '-',
+        rating: '--Select--',
+        status: 'None',
+        industry: 'none',
+      }),
+      now,
+    );
+    expect(view.snapshot.payload?.filled).toBe(0);
+    expect(view.snapshot.payload?.percent).toBe(0);
+    expect(view.snapshot.payload?.missingNames).toEqual(['Email', 'Enquiry Source', 'Rating', 'Company Name', 'Status']);
+    const results = new Map(view.fit.payload?.rows.map((row) => [row.criterion, row.result]));
+    expect(results.get('Industry')).toBe('Not available');
+    expect(results.get('Engagement status')).toBe('Not available');
+    expect(view.fit.payload?.assessedWeight).toBe('45%');
+    expect(view.fit.payload?.score).toBe('—');
+    expect(presentValue({ name: 'Working' })).toBe('');
+    expect(presentValue(42)).toBe('42');
+  });
+
+  it('scores Lead source from the enquiry source, then the lead source', () => {
+    const value = (lead: Partial<LeadDetails>) =>
+      buildAnalysis(sampleLead(lead), now).fit.payload?.rows.find((row) => row.criterion === 'Lead source');
+    const fromEnquiry = value({ enquirySource: 'Referral', leadSource: 'Cold call' });
+    expect(fromEnquiry?.leadValue).toBe('Referral');
+    expect(fromEnquiry?.result).toBe('Match');
+    expect(value({ enquirySource: '', leadSource: 'Cold call' })?.result).toBe('No match');
+    expect(value({ enquirySource: '', leadSource: '' })?.result).toBe('Not available');
   });
 
   it('counts an unlisted value as no match and stops the score when fewer than three criteria have data', () => {

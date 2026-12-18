@@ -6,7 +6,6 @@
 }
 
 .crumb,
-.meta,
 .section-head,
 .complete-top,
 .nba-body,
@@ -23,8 +22,7 @@
   font-size: 13px;
 }
 
-.crumb a,
-.pill {
+.crumb a {
   color: #526173;
   text-decoration: none;
 }
@@ -48,24 +46,11 @@ h1 {
   color: #172033;
 }
 
-.meta {
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-
-.pill,
 .tag,
 .badge,
 .source {
   border-radius: 8px;
   background: #fff;
-}
-
-.pill {
-  border: 1px solid #e5e9f0;
-  padding: 8px 12px;
-  font-size: 13px;
-  white-space: nowrap;
 }
 
 .layout {
@@ -203,6 +188,10 @@ td {
   border-top: 1px solid #eef1f5;
 }
 
+tfoot * {
+  border-top: 2px solid #dfe4ec;
+}
+
 .met,
 .partial {
   font-weight: 650;
@@ -222,6 +211,18 @@ td {
   background: #f3f5f8;
   color: #66788a;
   font-size: 12px;
+}
+
+/* Fit criteria with no lead value stand out so the rep knows what to ask. */
+.not-available td,
+.unavailable-field,
+tfoot * {
+  font-weight: 700;
+}
+
+.not-available .tag,
+tfoot * {
+  color: #172033;
 }
 
 .stats {
@@ -416,7 +417,6 @@ time {
   }
 
   .complete,
-  .meta,
   .actions {
     margin-top: 12px;
   }

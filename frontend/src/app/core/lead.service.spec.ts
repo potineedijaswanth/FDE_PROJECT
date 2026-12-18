@@ -117,6 +117,19 @@ describe('LeadService', () => {
     expect(industry).toBe('');
   });
 
+  it('reads the buyer role from the lead title, then cf_title', () => {
+    const titles: string[] = [];
+    for (const extra of [{ title: 'CEO', cf_title: 'VP', designation: 'Intern' }, { cf_title: 'VP', designation: 'Intern' }]) {
+      leads.details('lead-1').subscribe((lead) => titles.push(lead.jobTitle));
+      http.expectOne((call) => call.url === '/playclay-activity').flush({ statusCode: 1000, records: [] });
+      http.expectOne((call) => call.url === '/playclay-leads').flush({
+        statusCode: 1000,
+        records: [{ ...leadRecord('lead-1', 'Sam Draft', 'Northwind'), ...extra }],
+      });
+    }
+    expect(titles).toEqual(['CEO', 'VP']);
+  });
+
   it('keeps enquiry source, lead source, and rating separate', () => {
     let enquirySource = '';
     let leadSource = '';
@@ -147,6 +160,30 @@ describe('LeadService', () => {
     expect(leadSource).toBe('Webinar');
     expect(rating).toBe('Hot');
     expect(listedSource).toBe('Web form');
+  });
+
+  it('treats placeholder and non-text PlayClay values as blank', () => {
+    let lead: { company: string; email: string; status: string; rating: string; enquirySource: string } | null = null;
+    leads.details('lead-1').subscribe((value) => (lead = value));
+
+    http.expectOne((call) => call.url === '/playclay-activity').flush({ statusCode: 1000, records: [] });
+    http.expectOne((call) => call.url === '/playclay-leads').flush({
+      statusCode: 1000,
+      records: [
+        {
+          ...leadRecord('lead-1', 'Sam Draft', 'Northwind'),
+          company: 'null',
+          email: ' N/A ',
+          lead_status: { name: 'Working' },
+          rating: '--Select--',
+          enquiry_source: '-',
+        },
+      ],
+    });
+
+    expect(lead).toEqual(
+      jasmine.objectContaining({ company: '', email: '', status: '', rating: '', enquirySource: '' }),
+    );
   });
 
   it('keeps the lead when the activity call fails', () => {

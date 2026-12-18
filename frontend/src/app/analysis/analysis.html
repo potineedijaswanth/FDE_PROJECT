@@ -14,11 +14,6 @@
 
     <header class="head">
       <h1>Lead analysis · {{ page.name }}@if (page.company) {, {{ page.company }}}</h1>
-      <div class="meta">
-        <span class="pill">Rules version {{ page.rulesVersion }}</span>
-        <span class="pill">Computed {{ page.computedLabel }}</span>
-        <a class="pill" [routerLink]="['/leads', page.id]">Back to lead details</a>
-      </div>
     </header>
 
     <div class="layout">
@@ -54,12 +49,22 @@
       <article data-section="fit">
         <div class="section-head">
           <h2>Fit</h2>
-          <span class="aside-note">Rules-based · no AI · rules {{ page.rulesVersion }}</span>
         </div>
         @if (page.fit.status === 'no_data') {
           <p>{{ page.fit.message }}</p>
         } @else if (page.fit.payload; as fit) {
-          <p class="sub">{{ fit.summary }}</p>
+          <p class="sub">
+            @for (part of fit.summary.split(' · '); track $index) {
+              @if (!$first) {
+                <span aria-hidden="true"> · </span>
+              }
+              @if (part.endsWith(': Not available')) {
+                <strong class="unavailable-field">{{ part }}</strong>
+              } @else {
+                <span>{{ part }}</span>
+              }
+            }
+          </p>
           <div class="table-wrap">
             <table>
               <thead>
@@ -73,7 +78,7 @@
               </thead>
               <tbody>
                 @for (row of fit.rows; track row.criterion) {
-                  <tr>
+                  <tr [class.not-available]="row.result === 'Not available'">
                     <td>{{ row.criterion }}</td>
                     <td [class.missing]="row.missing">{{ row.leadValue }}</td>
                     <td>{{ row.weight }}</td>
@@ -92,9 +97,17 @@
                   </tr>
                 }
               </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row" colspan="2">Score (points / weight with data)</th>
+                  <td>{{ fit.assessedWeight }}</td>
+                  <td>{{ fit.earnedPoints }}</td>
+                  <td>{{ fit.score }}</td>
+                </tr>
+              </tfoot>
             </table>
           </div>
-          <p class="quiet">An empty field is Not available and is left out of the score. A value that is not listed counts as No match.</p>
+          <p class="quiet">An empty field is Not available, has no weight, and is left out of the score. A value that is not listed counts as No match.</p>
         }
       </article>
 

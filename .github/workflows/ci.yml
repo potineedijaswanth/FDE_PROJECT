@@ -54,22 +54,9 @@ jobs:
         with:
           path: ${{ steps.out.outputs.dir }}
 
-  deployment:
-    name: Deployment (local demo)
-    needs: [unit-tests, build]
-    runs-on: ubuntu-latest
-    steps:
-      - name: Show local run details
-        run: |
-          echo "Unit tests and the frontend build passed."
-          echo "To run it locally: cd frontend, npm ci, npm start"
-          echo "Local URL: http://localhost:4200"
-
   publish:
     name: Publish to GitHub Pages
     needs: [unit-tests, build]
-    # Only main is the live site. Other branches still run tests and the build.
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       pages: write

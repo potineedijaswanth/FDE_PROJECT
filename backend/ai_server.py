@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import ssl
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -12,8 +13,9 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 ENV_PATH = ROOT / ".env"
-HOST = "127.0.0.1"
-PORT = 4310
+# Locally the server stays on 127.0.0.1:4310. A host such as Render sets PORT and needs all interfaces.
+PORT = int(os.environ.get("PORT", "4310"))
+HOST = "0.0.0.0" if "PORT" in os.environ else "127.0.0.1"
 OPENAI_URL = "https://api.openai.com/v1/chat/completions"
 DEFAULT_MODEL = "gpt-5.1"
 SYSTEM_CA_FILE = Path("/etc/ssl/cert.pem")
@@ -87,7 +89,8 @@ def clean_value(value):
 
 
 class Handler(BaseHTTPRequestHandler):
-    env = load_env(ENV_PATH)
+    # Hosted: values come from environment variables. Local: from .env. Environment wins.
+    env = {**load_env(ENV_PATH), **{k: v for k, v in os.environ.items() if k.startswith(("OPENAI_", "AI_"))}}
     tls = tls_context()
     origins = {
         origin.strip().rstrip("/")
